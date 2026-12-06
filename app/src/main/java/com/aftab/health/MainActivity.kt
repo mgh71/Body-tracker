@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalContext
@@ -211,8 +212,49 @@ private suspend fun askCoach(baseUrl:String, token:String, prompt:String):Result
 
 @Composable private fun NavBar(page:Page,fa:Boolean,select:(Page)->Unit) { NavigationBar(containerColor=Card) { val names=if(fa) listOf("خانه","روند","مربی","پروفایل") else listOf("Home","Trends","Coach","Profile"); val icons=listOf(Icons.Default.Home,Icons.Default.ShowChart,Icons.Default.AutoAwesome,Icons.Default.Person); Page.entries.forEachIndexed { i,p -> NavigationBarItem(selected=page==p,onClick={select(p)},icon={Icon(icons[i],null)},label={Text(names[i],fontSize=9.sp)},colors=NavigationBarItemDefaults.colors(selectedIconColor=Teal,indicatorColor=Color(0xFFE0F7F3))) } } }
 
-@Composable private fun EntryDialog(s:Strings,onDismiss:()->Unit,onSave:(String,Double)->Unit) { var type by remember { mutableStateOf(if(s.fa) "وزن" else "Weight") }; var value by remember { mutableStateOf("") }; val types=if(s.fa) listOf("وزن","آب","کالری","پروتئین") else listOf("Weight","Water","Calories","Protein")
-    AlertDialog(onDismissRequest=onDismiss,title={Text(if(s.fa) "ثبت اطلاعات" else "Add an entry")},text={ Column(verticalArrangement=Arrangement.spacedBy(10.dp)){ Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){types.forEach { FilterChip(selected=type==it,onClick={type=it},label={Text(it,fontSize=10.sp)}) }}; OutlinedTextField(value,{value=it},label={Text(if(s.fa) "مقدار" else "Amount")},singleLine=true) } },confirmButton={TextButton(onClick={value.replace(',','.').toDoubleOrNull()?.let { amount -> val canonical=types.indexOf(type).let { listOf("Weight","Water","Calories","Protein")[it] }; onSave(canonical,amount) }){Text(if(s.fa) "ذخیره" else "Save")}},dismissButton={TextButton(onClick=onDismiss){Text(if(s.fa) "لغو" else "Cancel")}})
+@Composable
+private fun EntryDialog(
+    s: Strings,
+    onDismiss: () -> Unit,
+    onSave: (String, Double) -> Unit,
+) {
+    val types = if (s.fa) listOf("وزن", "آب", "کالری", "پروتئین") else listOf("Weight", "Water", "Calories", "Protein")
+    var selectedType by remember(s.fa) { mutableStateOf(types.first()) }
+    var amountText by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (s.fa) "ثبت اطلاعات" else "Add an entry") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    types.forEach { label ->
+                        FilterChip(
+                            selected = selectedType == label,
+                            onClick = { selectedType = label },
+                            label = { Text(label, fontSize = 10.sp) },
+                        )
+                    }
+                }
+                OutlinedTextField(
+                    value = amountText,
+                    onValueChange = { amountText = it },
+                    label = { Text(if (s.fa) "مقدار" else "Amount") },
+                    singleLine = true,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                val amount = amountText.replace(',', '.').toDoubleOrNull()
+                val canonicalType = listOf("Weight", "Water", "Calories", "Protein").getOrNull(types.indexOf(selectedType))
+                if (amount != null && canonicalType != null) onSave(canonicalType, amount)
+            }) { Text(if (s.fa) "ذخیره" else "Save") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(if (s.fa) "لغو" else "Cancel") }
+        },
+    )
 }
 
 internal data class Parsed(val type:String,val value:Double,val unit:String)
